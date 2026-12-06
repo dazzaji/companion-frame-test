@@ -43,7 +43,7 @@
       'To show your dashboard here, this page needs your permission to reach the companion on this Mac. Your browser will ask once.'],
     running: ['ok', 'the companion is running', ''],
     'not-running': ['bad', 'Not running',
-      'the companion isn’t running on this Mac. Click the the companion icon to start it. This page will find it by itself.'],
+      'the companion isn’t running on this Mac. Click the the companion Web icon to start it. This page will find it by itself.'],
     blocked: ['bad', 'Blocked by the browser',
       'This browser is set to block this page from reaching the companion on this Mac. In Chrome, click the icon at the left of the address bar, open Site settings, set “Loopback network” to Allow, and reload. Or use the dashboard in its own tab.'],
     unreachable: ['bad', 'Can’t be reached from this page',
