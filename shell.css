@@ -10,6 +10,8 @@ h1 { font-size: 1.05rem; margin: 0; }
 li[data-s="ok"] .dot { background: var(--ok); }
 li[data-s="wait"] .dot { background: var(--warn); }
 li[data-s="bad"] .dot { background: var(--bad); }
+#st-signin[data-s="ok"] .value { color: var(--ok); }
+#sign-out { padding: .1rem .55rem; font-size: .8rem; }
 #builds { margin: 0 0 0 auto; font-size: .8rem; opacity: .75; }
 main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 #notice { padding: .8rem .9rem; border-bottom: 1px solid var(--line); }

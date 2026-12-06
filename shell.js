@@ -7,7 +7,7 @@
   const C = window.FF_SHELL;
   const $ = id => document.getElementById(id);
   const companionOrigin = new URL(C.companion).origin;
-  const S = { permission: 'unknown', mac: 'checking', frame: 'none', companion: null, error: '', busy: false, lost: false };
+  const S = { permission: 'unknown', mac: 'checking', frame: 'none', companion: null, error: '', busy: false, clicked: false };
   const lines = [];
 
   function note(line) {
@@ -31,6 +31,12 @@
     return d;
   }
 
+  // The probe failed. Is something answering on the port anyway? Then the companion runs there, started for another website.
+  async function answering() {
+    try { await fetch(C.companion + '/api/status', { mode: 'no-cors', cache: 'no-store', targetAddressSpace: 'loopback' }); return true; }
+    catch { return false; }
+  }
+
   const MAC = {
     checking: ['wait', 'Checking…', ''],
     ask: ['wait', 'Needs your permission',
@@ -43,13 +49,15 @@
     unreachable: ['bad', 'Can’t be reached from this page',
       'This page couldn’t reach the companion on this Mac. Either it isn’t running, or this browser doesn’t let a website reach a program on your own computer. Use the dashboard in its own tab.'],
     mismatch: ['bad', 'Different version', ''],
+    'wrong-site': ['bad', 'Started for another website',
+      'the companion is running on this Mac, but it wasn’t started for this website. Stop it, then click the the companion Web icon.'],
   };
 
   function render() {
     document.body.dataset.mac = S.mac; document.body.dataset.frame = S.frame; document.body.dataset.permission = S.permission;
     const [dot, value, words] = MAC[S.mac];
     const set = (id, s, text) => { const li = $(id); li.dataset.s = s; li.querySelector('.value').textContent = text; };
-    set('st-signin', C.signIn ? 'wait' : '', C.signIn ? 'Signed out' : 'Not part of this test build');
+    set('st-signin', C.signIn ? 'ok' : '', C.signIn ? 'Signed in as ' + C.account : 'Not part of this test build');
     set('st-mac', dot, value);
     set('st-provider', S.frame === 'shown' ? 'ok' : '', S.frame === 'shown' ? 'Shown in the dashboard below' : '—');
     $('builds').textContent = 'Page ' + C.build + ' · Mac ' + (S.companion ? S.companion.build : '—');
@@ -74,7 +82,7 @@
     const f = document.createElement('iframe');
     f.title = 'the companion dashboard, served by this Mac';
     // The dashboard needs the microphone for a voice call, and it talks to the companion's own parts on this Mac.
-    f.allow = 'microphone; local-network; loopback-network';
+    f.allow = 'microphone; clipboard-write; local-network; loopback-network';
     f.src = C.companion + '/';
     $('stage').replaceChildren(f);
     S.frame = 'loading'; note('frame: loading ' + f.src);
@@ -84,8 +92,10 @@
     }, 8000);
   }
 
-  // The framed dashboard says one thing to this page: that it is showing.
+  // The framed dashboard says one thing to this page: that it is showing. Only the current frame counts.
   addEventListener('message', e => {
+    const f = $('stage').querySelector('iframe');
+    if (!f || e.source !== f.contentWindow) return;
     if (e.origin !== companionOrigin || !e.data || e.data.focusflow !== 'dashboard-shown') return;
     if (S.frame !== 'shown') { S.frame = 'shown'; note('frame: the dashboard says it is showing'); render(); }
   });
@@ -93,11 +103,13 @@
   async function check(fromClick) {
     if (S.busy) return;
     S.busy = true;
+    if (fromClick) S.clicked = true;
     try {
       S.permission = await permission();
       if (S.permission === 'denied') { S.mac = 'blocked'; S.companion = null; return; }
-      // Don't make the browser ask out of the blue: wait for the person to choose Connect.
-      if (S.permission === 'prompt' && !fromClick) { S.mac = 'ask'; return; }
+      // Don't make the browser ask out of the blue: wait for the person to choose Connect. A browser that can't say
+      // whether it would ask is treated the same way until the person has clicked once.
+      if (!fromClick && (S.permission === 'prompt' || (S.permission === 'unsupported' && !S.clicked))) { S.mac = 'ask'; return; }
       const was = S.mac;
       try {
         S.companion = await probe(); S.error = '';
@@ -107,15 +119,13 @@
         S.companion = null;
         S.permission = await permission();
         S.mac = { denied: 'blocked', granted: 'not-running', prompt: 'ask' }[S.permission] || 'unreachable';
+        if (['not-running', 'unreachable'].includes(S.mac) && await answering()) S.mac = 'wrong-site';
       }
       if (S.mac !== was) note('mac: ' + S.mac + (S.error ? ' (' + S.error + ')' : '') + ', permission ' + S.permission);
-      if (S.mac === 'running') {
-        if (S.lost) { S.lost = false; dropFrame(); }           // the companion came back: show its fresh page
-        showFrame();
-      } else if (was === 'running') {
-        S.lost = true;
-      }
+      if (S.mac === 'running') showFrame();
     } finally {
+      // Not running: no dashboard stays on screen. When the companion comes back, a fresh frame shows its fresh page.
+      if (S.mac !== 'running' && S.frame !== 'none') { dropFrame(); note('frame: removed'); }
       S.busy = false; render();
     }
   }
@@ -124,6 +134,15 @@
   for (const id of ['local-tab', 'local-tab-foot']) $(id).href = C.companion + '/';
   $('connect').addEventListener('click', () => check(true));
   $('retry').addEventListener('click', () => { if (S.frame === 'failed') dropFrame(); check(true); });
+  if (C.signIn) {
+    // Signing out ends the session on the server too; the reload then shows the sign-in page.
+    $('sign-out').hidden = false;
+    $('sign-out').addEventListener('click', async () => {
+      $('sign-out').disabled = true;
+      try { await fetch('/api/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); }
+      finally { location.reload(); }
+    });
+  }
   note(navigator.userAgent);
   note('page build ' + C.build + ', contract ' + C.webContract + ', companion ' + C.companion + ', secure context ' + isSecureContext);
   render();
