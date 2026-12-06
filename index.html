@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Companion test page</title>
+<link rel="stylesheet" href="shell.css">
+<script src="config.js"></script>
+<script src="shell.js" defer></script>
+</head>
+<body data-mac="checking" data-frame="none">
+<header>
+  <h1 id="name">Companion test page</h1>
+  <ul id="states">
+    <li id="st-signin"><span class="dot"></span><span class="label">Sign-in</span> <span class="value">—</span></li>
+    <li id="st-mac"><span class="dot"></span><span class="label">This Mac</span> <span class="value">Checking…</span></li>
+    <li id="st-provider"><span class="dot"></span><span class="label">Models and keys</span> <span class="value">—</span></li>
+  </ul>
+  <p id="builds"></p>
+</header>
+<main>
+  <section id="notice" hidden>
+    <p id="notice-text"></p>
+    <p id="notice-actions">
+      <button id="connect" type="button" hidden>Connect this Mac</button>
+      <button id="retry" type="button" hidden>Try again</button>
+      <a id="local-tab" target="_blank" rel="noopener">Open the dashboard in its own tab</a>
+    </p>
+  </section>
+  <div id="stage"></div>
+</main>
+<footer>
+  <a id="local-tab-foot" target="_blank" rel="noopener">Open the dashboard in its own tab</a>
+  <details id="details"><summary>Details for testing</summary><pre id="log"></pre></details>
+</footer>
+</body>
+</html>
